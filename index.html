@@ -463,7 +463,7 @@ function renderDietChips() {
     chip.onclick = () => {
       if (flag.key === "none") {
         state.diet.clear();
-        document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected")); chip.classList.add("selected");
         return;
       }
       document.querySelectorAll(".chip")[DIET_FLAGS.findIndex(f=>f.key==="none")].classList.remove("selected");
@@ -491,7 +491,7 @@ function goTo(step) {
 
 function restart() {
   state = { hunger: null, diet: new Set() };
-  document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected")); chip.classList.add("selected");
   goTo(0);
 }
 
