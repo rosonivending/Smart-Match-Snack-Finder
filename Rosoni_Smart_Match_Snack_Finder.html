@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Rosoni — Smart Match Snack Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --kraft: #F5EFDF;
+    --kraft-dark: #ECE3CC;
+    --forest: #1F3D2B;
+    --living: #3D7A52;
+    --living-light: #E7F0E9;
+    --gold: #C08A2E;
+    --gold-light: #F5E6C6;
+    --clay: #B24C33;
+    --clay-light: #F4DFD6;
+    --ink: #2A2620;
+    --ink-soft: #6B6455;
+    --line: #D9CFB4;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--kraft);
+    color: var(--ink);
+    font-family: 'Public Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    background-image:
+      radial-gradient(circle at 15% 10%, var(--kraft-dark) 0%, transparent 40%),
+      radial-gradient(circle at 85% 90%, var(--kraft-dark) 0%, transparent 40%);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    padding: 28px 20px 40px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Header */
+  .brand {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .brand-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--line);
+    transition: background 0.25s ease, transform 0.25s ease;
+  }
+  .dot.active { background: var(--living); transform: scale(1.35); }
+  .dot.done { background: var(--gold); }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    animation: rise 0.4s ease both;
+  }
+  .screen.visible { display: flex; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen { animation: none; }
+    * { transition: none !important; animation: none !important; }
+  }
+
+  h1.headline {
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: 30px;
+    line-height: 1.15;
+    color: var(--forest);
+    margin: 18px 0 8px;
+  }
+  p.sub {
+    font-size: 15px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    margin: 0 0 22px;
+    max-width: 34ch;
+  }
+
+  /* Welcome screen mark */
+  .mark {
+    width: 64px;
+    height: 64px;
+    border: 2.5px solid var(--forest);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+  .mark svg { width: 30px; height: 30px; }
+
+  .spacer { flex: 1; }
+
+  /* Buttons */
+  .btn-primary {
+    background: var(--forest);
+    color: var(--kraft);
+    border: none;
+    font-family: 'Public Sans', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 17px 24px;
+    border-radius: 999px;
+    cursor: pointer;
+    width: 100%;
+    letter-spacing: 0.01em;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .btn-primary:hover { background: var(--living); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  .btn-text {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    font-family: 'Public Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 12px 0;
+    align-self: center;
+  }
+  .btn-text:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* Option cards (hunger level) */
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .option-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    padding: 16px 16px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, transform 0.1s ease, background 0.15s ease;
+  }
+  .option-card:hover { border-color: var(--living); }
+  .option-card:active { transform: scale(0.985); }
+  .option-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .option-card.selected { background: var(--living-light); border-color: var(--living); }
+
+  .option-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--gold-light);
+  }
+  .option-icon svg { width: 24px; height: 24px; }
+  .option-text-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--forest);
+    margin: 0 0 2px;
+  }
+  .option-text-sub {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  /* Chip multi-select (dietary) */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+  .chip {
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font-family: 'Public Sans', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 11px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .chip.selected {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: var(--kraft);
+  }
+
+  /* Results */
+  .stamp-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 6px 0 20px;
+  }
+  .stamp-badge {
+    border: 2.5px solid var(--clay);
+    color: var(--clay);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    transform: rotate(-4deg);
+    animation: stamp 0.5s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes stamp {
+    0% { transform: rotate(-4deg) scale(2); opacity: 0; }
+    60% { opacity: 1; }
+    100% { transform: rotate(-4deg) scale(1); opacity: 1; }
+  }
+
+  .result-card {
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .result-card::before {
+    content: "";
+    position: absolute;
+    left: -1px; top: 12px; bottom: 12px;
+    width: 4px;
+    border-radius: 4px;
+    background: var(--gold);
+  }
+  .result-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--forest);
+    margin: 0 0 4px;
+  }
+  .result-tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--living-light);
+    color: var(--living);
+  }
+
+  .allergen-note {
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .slot-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div class="brand">
+    <span class="brand-name">Rosoni Vending</span>
+    <div class="progress-dots" id="dots">
+      <span class="dot" data-step="0"></span>
+      <span class="dot" data-step="1"></span>
+      <span class="dot" data-step="2"></span>
+      <span class="dot" data-step="3"></span>
+    </div>
+  </div>
+
+  <!-- Screen 0: Welcome -->
+  <div class="screen visible" data-screen="0">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1F3D2B" stroke-width="1.8">
+        <path d="M4 10 L12 4 L20 10 L20 20 L4 20 Z" stroke-linejoin="round"/>
+        <path d="M9 20 V13 H15 V20" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1 class="headline">What are you<br>in the mood for?</h1>
+    <p class="sub">Two quick taps and we'll point you to the right pick in this machine — no scanning every shelf.</p>
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="goTo(1)">Find my snack</button>
+  </div>
+
+  <!-- Screen 1: Hunger level -->
+  <div class="screen" data-screen="1">
+    <h1 class="headline">How hungry<br>are you?</h1>
+    <p class="sub">Pick the one that fits right now.</p>
+    <div class="options" id="hunger-options"></div>
+    <div class="spacer"></div>
+    <button class="btn-text" onclick="goTo(0)">Back</button>
+  </div>
+
+  <!-- Screen 2: Dietary flags -->
+  <div class="screen" data-screen="2">
+    <h1 class="headline">Anything<br>to avoid?</h1>
+    <p class="sub">Select any that apply — we'll filter them out automatically. Tap none if there's nothing to flag.</p>
+    <div class="chips" id="diet-chips"></div>
+    <div class="spacer"></div>
+    <button class="btn-primary" onclick="showResults()">Show my picks</button>
+    <button class="btn-text" onclick="goTo(1)">Back</button>
+  </div>
+
+  <!-- Screen 3: Results -->
+  <div class="screen" data-screen="3">
+    <div class="stamp-wrap">
+      <span class="stamp-badge" id="stamp-label">Matched for you</span>
+    </div>
+    <h1 class="headline" id="result-headline" style="text-align:center;">Your picks</h1>
+    <div id="results"></div>
+    <p class="allergen-note" id="allergen-note"></p>
+    <div class="spacer"></div>
+    <button class="btn-text" onclick="restart()">Start over</button>
+  </div>
+
+</div>
+
+<script>
+/* ---------- Data: Rosoni 30-SKU master list, tagged ---------- */
+/* tags: v = vegan, nf = nut-free, df = dairy-free, gf = gluten-free, caf = contains caffeine, alc = trace fermentation alcohol */
+const ITEMS = {
+  real_hunger: [
+    { name: "Tillamook Zero Sugar Beef Jerky", tags: ["nf","df","gf"], slot: "R1" },
+    { name: "Nature's Garden Keto Snack Mix", tags: ["gf"], slot: "R2" }, // contains nuts + cheese
+    { name: "Jack Link's Air Dried Steak Slices", tags: ["nf","df","gf"], slot: "R3" },
+    { name: "Wonderful Pistachios, Lightly Salted", tags: ["v","df","gf"], slot: "R4" }, // tree nuts
+    { name: "GoMacro MacroBar, Peanut Butter Chocolate Chip", tags: ["v","df","gf"], slot: "R5" }, // peanuts
+    { name: "GoMacro MacroBar, Pumpkin Seed", tags: ["v","df","gf","nf"], slot: "R6" },
+    { name: "RXBar, Chocolate Sea Salt", tags: ["df","gf"], slot: "R7" }, // egg whites + tree nuts
+  ],
+  quick_bite: [
+    { name: "SkinnyPop Popcorn", tags: ["v","nf","df","gf"], slot: "Q1" },
+    { name: "Gimme Organic Seaweed Snacks", tags: ["v","nf","df","gf"], slot: "Q2" },
+    { name: "Blue Diamond Almonds, 100-cal Pack", tags: ["v","df","gf"], slot: "Q3" }, // tree nuts
+    { name: "RXBar, Peanut Butter", tags: ["df","gf"], slot: "Q4" }, // peanuts + egg white
+    { name: "Terra Vegetable Chips, Sea Salt", tags: ["v","nf","df","gf"], slot: "Q5" },
+    { name: "Boulder Canyon Avocado Oil Chips", tags: ["v","nf","df","gf"], slot: "Q6" },
+    { name: "Wonderful Pistachios, No Shells", tags: ["v","df","gf"], slot: "Q7" }, // tree nuts
+  ],
+  something_sweet: [
+    { name: "Hu Kitchen Simple Dark Chocolate Bar", tags: ["v","nf","df","gf"], slot: "S1" },
+    { name: "365 Almond & Sea Salt Dark Chocolate Bar", tags: ["gf"], slot: "S2" }, // tree nuts + milk
+    { name: "Simple Mills Sandwich Cookies", tags: ["v","gf"], slot: "S3" }, // cashew/peanut base
+    { name: "ChocZero Dark Chocolate Almond Bark", tags: ["v","gf"], slot: "S4" }, // tree nuts
+    { name: "GOGO Active Electrolyte Fruit Blend", tags: ["v","nf","df","gf"], slot: "S5" },
+    { name: "ChocZero Dark Chocolate Peanut Butter Cups", tags: ["v","gf"], slot: "S6" }, // peanuts
+  ],
+};
+
+const DIET_FLAGS = [
+  { key: "v", label: "Vegan" },
+  { key: "nf", label: "Nut-free" },
+  { key: "df", label: "Dairy-free" },
+  { key: "gf", label: "Gluten-free" },
+  { key: "none", label: "Nothing to flag" },
+];
+
+const HUNGER_OPTIONS = [
+  {
+    key: "real_hunger",
+    title: "Really hungry",
+    sub: "Protein-forward, built to actually fill you up",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#C08A2E" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8 V12 L15 14" stroke-linecap="round"/></svg>`
+  },
+  {
+    key: "quick_bite",
+    title: "Just a quick bite",
+    sub: "Something easy that hits the spot",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#C08A2E" stroke-width="1.8"><path d="M5 12h14M5 12a7 7 0 0114 0M5 12a7 7 0 0014 0" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  {
+    key: "something_sweet",
+    title: "Something sweet",
+    sub: "A real treat, still on the clean side",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#C08A2E" stroke-width="1.8"><path d="M12 3 C9 3 7 6 7 9 C7 14 12 21 12 21 C12 21 17 14 17 9 C17 6 15 3 12 3 Z"/></svg>`
+  },
+];
+
+/* ---------- State ---------- */
+let state = { hunger: null, diet: new Set() };
+
+/* ---------- Render option cards ---------- */
+function renderHungerOptions() {
+  const wrap = document.getElementById("hunger-options");
+  wrap.innerHTML = "";
+  HUNGER_OPTIONS.forEach(opt => {
+    const card = document.createElement("button");
+    card.className = "option-card";
+    card.setAttribute("role", "button");
+    card.innerHTML = `
+      <div class="option-icon">${opt.icon}</div>
+      <div>
+        <p class="option-text-title">${opt.title}</p>
+        <p class="option-text-sub">${opt.sub}</p>
+      </div>
+    `;
+    card.onclick = () => {
+      state.hunger = opt.key;
+      goTo(2);
+    };
+    wrap.appendChild(card);
+  });
+}
+
+function renderDietChips() {
+  const wrap = document.getElementById("diet-chips");
+  wrap.innerHTML = "";
+  DIET_FLAGS.forEach(flag => {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.textContent = flag.label;
+    chip.onclick = () => {
+      if (flag.key === "none") {
+        state.diet.clear();
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+        return;
+      }
+      document.querySelectorAll(".chip")[DIET_FLAGS.findIndex(f=>f.key==="none")].classList.remove("selected");
+      if (state.diet.has(flag.key)) {
+        state.diet.delete(flag.key);
+        chip.classList.remove("selected");
+      } else {
+        state.diet.add(flag.key);
+        chip.classList.add("selected");
+      }
+    };
+    wrap.appendChild(chip);
+  });
+}
+
+/* ---------- Navigation ---------- */
+function goTo(step) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("visible"));
+  document.querySelector(`.screen[data-screen="${step}"]`).classList.add("visible");
+  document.querySelectorAll(".dot").forEach((d,i) => {
+    d.classList.toggle("active", i === step);
+    d.classList.toggle("done", i < step);
+  });
+}
+
+function restart() {
+  state = { hunger: null, diet: new Set() };
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+  goTo(0);
+}
+
+const TAG_LABELS = { v: "Vegan", nf: "Nut-free", df: "Dairy-free", gf: "Gluten-free" };
+const HEADLINES = {
+  real_hunger: "Built to fill you up",
+  quick_bite: "Easy, satisfying picks",
+  something_sweet: "Your sweet spot",
+};
+const STAMPS = {
+  real_hunger: "Real hunger match",
+  quick_bite: "Quick bite match",
+  something_sweet: "Sweet tooth match",
+};
+
+function showResults() {
+  const pool = ITEMS[state.hunger] || [];
+  const filtered = pool.filter(item => {
+    for (const flag of state.diet) {
+      if (!item.tags.includes(flag)) return false;
+    }
+    return true;
+  });
+
+  const results = filtered.length ? filtered : pool; // fall back to full tier if filters exclude everything
+  const container = document.getElementById("results");
+  container.innerHTML = "";
+
+  results.slice(0, 4).forEach(item => {
+    const card = document.createElement("div");
+    card.className = "result-card";
+    const tagsHtml = item.tags.map(t => `<span class="tag">${TAG_LABELS[t] || t}</span>`).join("");
+    card.innerHTML = `
+      <div style="flex:1;">
+        <p class="result-name">${item.name}</p>
+        <span class="slot-tag">Slot ${item.slot}</span>
+        <div class="result-tag-row">${tagsHtml}</div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  document.getElementById("result-headline").textContent = HEADLINES[state.hunger] || "Your picks";
+  document.getElementById("stamp-label").textContent = STAMPS[state.hunger] || "Matched for you";
+
+  const note = filtered.length === 0 && pool.length > 0
+    ? "No items matched every filter you selected, so we've shown the full tier instead — please check the label at the machine before purchasing if you have a serious allergy."
+    : "Always double-check the label at the machine — this filter is a helpful guide, not a substitute for reading the ingredient list.";
+  document.getElementById("allergen-note").textContent = note;
+
+  // restart stamp animation
+  const stamp = document.getElementById("stamp-label");
+  stamp.style.animation = "none";
+  void stamp.offsetWidth;
+  stamp.style.animation = null;
+
+  goTo(3);
+}
+
+renderHungerOptions();
+renderDietChips();
+</script>
+</body>
+</html>
