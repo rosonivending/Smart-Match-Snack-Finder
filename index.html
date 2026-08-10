@@ -491,7 +491,7 @@ function goTo(step) {
 
 function restart() {
   state = { hunger: null, diet: new Set() };
-  document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected")); chip.classList.add("selected");
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected")); 
   goTo(0);
 }
 
